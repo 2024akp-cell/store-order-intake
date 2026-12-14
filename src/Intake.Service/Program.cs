@@ -1,7 +1,13 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Intake.Domain;
 using Intake.Service;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+builder.Services.AddProblemDetails();
 
 builder.Services.AddSingleton(sp => IntakePaths.From(
     sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<IHostEnvironment>()));
@@ -17,5 +23,8 @@ builder.Services.AddHostedService<OutboxPublisher>();
 builder.Services.AddHostedService<MessageFileReader>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.MapCapacity();
 
 app.Run();
